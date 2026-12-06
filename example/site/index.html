@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasks</title>
+<style>
+body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f8f8f7;color:#1a1a19}
+main{max-width:720px;margin:0 auto;padding:32px 20px}
+h1{margin:0 0 16px}
+form{display:flex;gap:8px;margin-bottom:16px}
+input[type=text]{flex:1;font:inherit;padding:8px 12px;border:1px solid #cfcdc7;border-radius:8px}
+button{font:inherit;padding:8px 16px;border:0;border-radius:8px;background:#2f5bd3;color:#fff;cursor:pointer}
+ul{padding-left:1.2em}
+.row{display:flex;align-items:center;gap:12px;margin:16px 0}
+input[type=range]{width:260px}
+iframe{width:100%;height:150px;border:1px solid #e4e3df;border-radius:8px;background:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>Tasks</h1>
+<form id="add"><input id="name" type="text" placeholder="New task" autocomplete="off"><button>Add</button></form>
+<ul id="list"><li>Write the script</li></ul>
+<div class="row"><label for="volume">Priority</label><input id="volume" type="range" min="0" max="100" value="15"><output id="vol">15</output></div>
+<iframe id="help" src="help.html" title="Help"></iframe>
+</main>
+<script>
+document.getElementById("add").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = document.getElementById("name");
+  if (!name.value.trim()) return;
+  const li = document.createElement("li");
+  li.textContent = name.value.trim();
+  document.getElementById("list").append(li);
+  name.value = "";
+});
+const volume = document.getElementById("volume");
+volume.addEventListener("input", () => { document.getElementById("vol").textContent = volume.value; });
+</script>
+</body>
+</html>

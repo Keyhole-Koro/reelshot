@@ -1,0 +1,81 @@
+# @keyhole-koro/reelshot
+
+Scripted demo videos of web apps, made to be set up and checked by an LLM agent:
+flowshot's sibling for video.
+
+A reel is a short script — `say`, `chapter`, `click`, `drag`, `type`, `tap` — that reelshot
+runs with Playwright while it draws a pointer, press rings, captions and chapter cards over the
+app. Each take becomes an H.264 MP4 and, because an agent cannot watch a video, a **contact sheet**
+of stills (one per caption, chapter and action, each with its time and caption), a timeline and
+warnings (nothing moved for a long time, captions too long, page errors, a step that failed).
+
+```bash
+npm install -D @keyhole-koro/reelshot playwright
+npx playwright install chromium     # once
+npx reelshot init                   # config, an example reel, the agent skill
+npx reelshot record                 # reels-out/<id>/<viewport>/video.mp4, sheet.png, ...
+```
+
+Needs Node 22.18+ (reel and config files are TypeScript, run as is) and `ffmpeg` with an H.264
+encoder (libx264, or libopenh264 as in Fedora's ffmpeg-free).
+
+## A reel
+
+```ts
+import { defineReel } from "@keyhole-koro/reelshot";
+
+export default defineReel({
+  id: "tasks",
+  title: "Adding a task",
+  async run(r) {
+    await r.goto("/");
+    await r.say("A small task list");
+    await r.chapter("Add a task");
+    await r.click("#name");
+    await r.type("Record the demo");
+    await r.click("text=Add");
+    await r.say("The new task is at the bottom of the list");
+    const range = r.page.locator("#volume");
+    await r.drag(await r.point(range, { x: 0.15 }), await r.point(range, { x: 0.85 }));
+    await r.click(r.frame("#help").locator("#ok"));   // inside a frame
+  },
+});
+```
+
+`example/` has this reel and a tiny site: `npm run example:record`.
+
+## Config
+
+```ts
+import { defineConfig } from "@keyhole-koro/reelshot";
+
+export default defineConfig({
+  baseUrl: "http://localhost:5173",                        // an app that is running, or:
+  start: { command: "npm run dev", url: "http://localhost:5173" },
+  async setup({ baseUrl }) {                               // once: seed, sign in
+    return { storageState: "auth.json", state: { id: "abc" } };
+  },
+  viewports: [                                             // default: pc 1280×800, phone 390×844
+    { name: "pc", width: 1280, height: 800 },
+    { name: "phone", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  ],
+  outDir: "reels-out",
+});
+```
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `reelshot init [--skills-dir dir] [--force]` | Starter config and reel; copies the agent skill to `.claude/skills` |
+| `reelshot record [--only a,b] [--viewport pc] [--keep-raw]` | Records; per take: `video.mp4`, `poster.jpg`, `captions.vtt`, `chapters.vtt`, `stills/`, `sheet.png`, `timeline.json`, `report.json`; and `index.html` for all |
+| `reelshot frame <id> <seconds> [--viewport pc]` | One frame as PNG, to look at closely |
+| `reelshot list [--json]` | Reels and what was recorded |
+| `reelshot index` | Rebuilds `index.html` |
+
+The agent skill (`skills/reelshot/SKILL.md`) explains the steps, how to read the contact sheet,
+and what each warning means.
+
+## License
+
+MIT

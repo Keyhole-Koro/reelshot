@@ -1,0 +1,51 @@
+{
+  "name": "@keyhole-koro/reelshot",
+  "version": "0.1.0",
+  "description": "Scripted demo videos of web apps, with a cursor, captions and chapters, and stills an LLM can check: flowshot's sibling for video.",
+  "license": "MIT",
+  "author": "Keyhole-Koro",
+  "type": "module",
+  "bin": {
+    "reelshot": "bin/reelshot.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "skills",
+    "example",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.40"
+  },
+  "keywords": [
+    "playwright",
+    "video",
+    "demo",
+    "screencast",
+    "llm"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepare": "npm run build",
+    "test": "npm run build && node --test test/*.test.ts",
+    "example": "node example/serve.ts 4180",
+    "example:record": "cd example && node ../bin/reelshot.js record"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "playwright": "1.63.0",
+    "typescript": "^5.9.0"
+  }
+}
