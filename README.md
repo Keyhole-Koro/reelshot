@@ -82,3 +82,9 @@ and what each warning means.
 ## License
 
 MIT
+
+## Releasing
+
+Bump `version` in `package.json` on `main`, then `git push origin main:publish`. The publish
+workflow tests it and puts the new version on npm with trusted publishing (no token is stored);
+see `.github/workflows/publish.yml` for the one-time setup.
