@@ -16,6 +16,9 @@ npx reelshot init                   # config, an example reel, the agent skill
 npx reelshot record                 # reels-out/<id>/<viewport>/video.mp4, sheet.png, ...
 ```
 
+From GitHub instead of npm: `npm install -D github:Keyhole-Koro/reelshot playwright` (it builds
+itself on install).
+
 Needs Node 22.18+ (reel and config files are TypeScript, run as is) and `ffmpeg` with an H.264
 encoder (libx264, or libopenh264 as in Fedora's ffmpeg-free).
 

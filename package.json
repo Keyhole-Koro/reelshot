@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Scripted demo videos of web apps, with a cursor, captions and chapters, and stills an LLM can check: flowshot's sibling for video.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Keyhole-Koro/reelshot.git"
+  },
+  "homepage": "https://github.com/Keyhole-Koro/reelshot#readme",
+  "bugs": {
+    "url": "https://github.com/Keyhole-Koro/reelshot/issues"
+  },
   "author": "Keyhole-Koro",
   "type": "module",
   "bin": {
@@ -18,7 +26,10 @@
     "bin",
     "dist",
     "skills",
-    "example",
+    "example/site",
+    "example/reels",
+    "example/reelshot.config.ts",
+    "example/serve.ts",
     "README.md",
     "LICENSE"
   ],
@@ -47,5 +58,8 @@
     "@types/node": "^22.0.0",
     "playwright": "1.63.0",
     "typescript": "^5.9.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
