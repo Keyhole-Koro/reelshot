@@ -13,14 +13,17 @@ export const DEFAULT_VIEWPORTS: Viewport[] = [
   { name: "phone", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 ];
 
+export const DEFAULT_READING_SPEED = { perChar: 75, min: 1400, max: 4200 };
+export const DEFAULT_STILL_WARNING = 6;
+
 const DEFAULTS = {
   reels: ["reels/*.reel.ts", "reels/*.reel.mts", "reels/*.reel.mjs", "reels/*.reel.js"],
   outDir: "reels-out",
   viewports: DEFAULT_VIEWPORTS,
   launch: {},
   bitrate: {},
-  readingSpeed: { perChar: 75, min: 1400, max: 4200 },
-  stillWarning: 6,
+  readingSpeed: DEFAULT_READING_SPEED,
+  stillWarning: DEFAULT_STILL_WARNING,
 };
 
 const CONFIG_CANDIDATES = ["reelshot.config.ts", "reelshot.config.mts", "reelshot.config.mjs", "reelshot.config.js"];

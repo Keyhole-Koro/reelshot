@@ -120,7 +120,7 @@ export async function main(argv: string[]): Promise<number> {
           try {
             take = JSON.parse(await readFile(path.join(config.root, config.outDir, reel.id, v, "report.json"), "utf8"));
           } catch {}
-          rows.push({ id: reel.id, title: reel.title, viewport: v, file: path.relative(cwd, file), recorded: take });
+          rows.push({ id: reel.id, title: reel.title, viewport: v, file: path.relative(cwd, file), recorded: take ? { ...(take as object), dir: `${reel.id}/${v}` } : null });
         }
       }
       if (values.json) console.log(JSON.stringify(rows, null, 2));

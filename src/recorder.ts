@@ -2,7 +2,7 @@
 // timeline. Coordinates are the page's, so a step can start in one frame and end in another.
 
 import type { FrameLocator, Locator, Page } from "playwright";
-import type { ClickOptions, Config, DragOptions, PointOptions, Reel, SayOptions, Target, TimelineEvent, Viewport } from "./types.js";
+import type { ChapterOptions, ClickOptions, DragOptions, GotoOptions, PointOptions, ReadingSpeed, Reel, SayOptions, Target, TimelineEvent, Viewport } from "./types.js";
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
@@ -29,13 +29,17 @@ export class Recorder implements Reel {
     readonly page: Page,
     readonly viewport: Viewport,
     readonly state: any,
-    private readonly config: Config,
+    private readonly readingSpeed: ReadingSpeed,
     private readonly baseUrl: string | undefined,
     private readonly startedAt: number,
   ) {
     this.cursor = { x: Math.round(viewport.width * 0.62), y: Math.round(viewport.height * 0.55) };
     // A new document has a new overlay: put the pointer and the caption back.
     page.on("domcontentloaded", () => void this.redraw());
+    // A script may open the app without `goto` (a plain `page.goto`): the video still starts there.
+    page.on("load", () => {
+      if (this.firstShown === null && page.url() !== "about:blank") this.firstShown = this.now();
+    });
   }
 
   private now(): number {
@@ -81,6 +85,11 @@ export class Recorder implements Reel {
     }
   }
 
+  /** Where the real pointer is now (the overlay reports plain Playwright clicks and moves). */
+  follow(x: number, y: number): void {
+    if (Number.isFinite(x) && Number.isFinite(y)) this.cursor = { x, y };
+  }
+
   frame(selector: string): FrameLocator {
     return this.page.frameLocator(selector);
   }
@@ -114,10 +123,10 @@ export class Recorder implements Reel {
     this.cursor = { ...to };
   }
 
-  async goto(path: string): Promise<void> {
+  async goto(path: string, options: GotoOptions = {}): Promise<void> {
     await this.step(`goto ${path}`, async () => {
       const url = this.baseUrl ? new URL(path, this.baseUrl).href : path;
-      await this.page.goto(url, { waitUntil: "load" });
+      await this.page.goto(url, { waitUntil: options.waitUntil ?? "load", ...(options.timeout !== undefined ? { timeout: options.timeout } : {}) });
       await this.redraw();
       if (this.firstShown === null) this.firstShown = this.now();
       this.log({ type: "goto", label: path });
@@ -128,9 +137,13 @@ export class Recorder implements Reel {
     this.caption = text;
     await this.draw((t: string) => (window as any).__reelshot?.say(t), text);
     this.log({ type: "say", text });
-    const { perChar, min, max } = this.config.readingSpeed;
-    const wait = options.wait ?? Math.min(max, Math.max(min, [...text].length * perChar));
+    const wait = options.wait ?? this.readingTime(text);
     if (wait > 0) await this.page.waitForTimeout(wait);
+  }
+
+  readingTime(text: string): number {
+    const { perChar, min, max } = this.readingSpeed;
+    return Math.min(max, Math.max(min, [...text].length * perChar));
   }
 
   async clear(): Promise<void> {
@@ -139,8 +152,9 @@ export class Recorder implements Reel {
     this.log({ type: "clear" });
   }
 
-  async chapter(title: string): Promise<void> {
-    this.log({ type: "chapter", text: title });
+  async chapter(title: string, options: ChapterOptions = {}): Promise<void> {
+    this.log({ type: "chapter", text: title, ...(options.id ? { id: options.id } : {}) });
+    if (options.card === false) return;
     await this.draw((t: string) => (window as any).__reelshot?.card(t), title);
     await this.page.waitForTimeout(1300);
     await this.draw((t: string) => (window as any).__reelshot?.card(t), "");

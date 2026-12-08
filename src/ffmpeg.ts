@@ -41,13 +41,18 @@ export async function encode(input: string, output: string, options: { trim: num
   const encoder = await h264Encoder();
   if (!encoder) throw new Error("This ffmpeg has no H.264 encoder (libx264 or libopenh264). Install a build with one; the WebM is kept next to the report.");
   const quality = encoder === "libx264" ? ["-preset", "veryfast", "-crf", "24"] : ["-b:v", options.bitrate];
-  await run("ffmpeg", [
-    "-y", "-loglevel", "error",
-    "-ss", options.trim.toFixed(3), "-i", input,
-    "-c:v", encoder, ...quality,
-    "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
-    output,
-  ]);
+  try {
+    await run("ffmpeg", [
+      "-y", "-loglevel", "error",
+      "-ss", options.trim.toFixed(3), "-i", input,
+      "-c:v", encoder, ...quality,
+      "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
+      output,
+    ]);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") throw new Error("ffmpeg is not installed. Install it (e.g. `sudo dnf install ffmpeg-free` or `brew install ffmpeg`) and record again; the WebM is kept next to the report.");
+    throw e;
+  }
   return encoder;
 }
 

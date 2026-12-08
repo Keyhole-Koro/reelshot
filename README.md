@@ -79,6 +79,38 @@ export default defineConfig({
 The agent skill (`skills/reelshot/SKILL.md`) explains the steps, how to read the contact sheet,
 and what each warning means.
 
+## From another tool
+
+`recordTake` records one take with a browser you already have, so a tool that knows how to start
+and sign in to the app ([flowshot](https://github.com/Keyhole-Koro/flowshot) does) makes videos
+without a reelshot config:
+
+```ts
+import { recordTake } from "@keyhole-koro/reelshot";
+
+const report = await recordTake({
+  browser,                                                   // a launched Playwright browser
+  viewport: { name: "pc", width: 1280, height: 800 },
+  dir: "out/reels/signup/pc",                                 // emptied first
+  id: "signup",
+  baseUrl: "http://localhost:3000",
+  prepareContext: (context) => context.addCookies(cookies),  // before the page opens
+  prepare: (page) => page.route("**/api/flags", mockFlags),  // once the page exists
+  async run(r) {
+    await r.goto("/signup", { waitUntil: "networkidle" });
+    await r.chapter("The form", { id: "form", card: false }); // in report.chapters with its id
+    await r.say("Fill in the form", { wait: 600 });
+    await r.page.getByLabel("Email").fill("a@example.com");  // plain Playwright works too
+  },
+});
+// report.ok, report.files.video, report.chapters ([{ t, title, id }]), report.warnings
+```
+
+Plain Playwright clicks (`locator.click()`) on the page show in the video too: the pointer follows
+the real one, and a ring flashes where it presses. Inside a frame they show nothing; use
+`r.click(r.frame("#frame").locator(...))` there. `r.click` glides to its target first, so it reads
+better anyway.
+
 ## License
 
 MIT

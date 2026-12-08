@@ -63,10 +63,10 @@ export default defineReel({
 
 | Step | Does |
 | --- | --- |
-| `r.goto(path)` | Opens `baseUrl + path`. The video starts at the first page shown. |
+| `r.goto(path, { waitUntil })` | Opens `baseUrl + path` (waits for `load` unless told otherwise). The video starts at the first page shown. |
 | `r.say(text, { wait })` | Caption at the bottom until the next one. Waits ~75 ms per character (1.4–4.2 s); `wait: 0` goes on at once. Keep it under 70 characters (40 on phones). |
 | `r.clear()` | Removes the caption. |
-| `r.chapter(title)` | A card for 1.3 s, a chapter in `chapters.vtt`, a still. |
+| `r.chapter(title, { id, card })` | A card for 1.3 s (`card: false`: none), a chapter in `chapters.vtt` and `report.json` (with `id`), a still. |
 | `r.move(target)` / `r.click(target)` | Pointer glides there (`{ ms }`), then clicks with a ring. |
 | `r.drag(from, to, { hold, ms })` | Press, move, hold (`hold` ms, so drop targets show), release. Works from one frame into another. |
 | `r.tap(target)` | A finger tap (phone viewports) with a ring. |
@@ -76,6 +76,7 @@ export default defineReel({
 | `r.note(text)` | A line in the timeline only. |
 | `r.point(target, { x, y, dx, dy })` | A point in a target's box (0..1), e.g. a drop at the right edge: `r.point(area, { x: 1, dx: -12 })`. |
 | `r.frame(selector)` | A frame: `r.click(r.frame("#preview").locator("a"))`. Nest for frames in frames. |
+| `r.readingTime(text)` | The milliseconds `say` would wait for this text. |
 | `r.page`, `r.viewport`, `r.state` | The Playwright page, the viewport, what `setup` (or the reel's `prepare`) returned. |
 
 A target is a Playwright locator (also inside frames), a CSS/text selector on the page, or a
