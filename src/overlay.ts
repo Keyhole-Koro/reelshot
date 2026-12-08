@@ -91,11 +91,21 @@ export function overlay(options: OverlayOptions): void {
   // A script may click without the recorder (a plain Playwright click): the pointer follows the real
   // one, and a press it did not draw flashes the ring. The recorder turns the ring on before its own
   // presses, so those are not drawn twice.
+  // Only the top page is watched: a plain click inside a frame shows nothing (r.click does).
+  const report = (x: number, y: number) => {
+    try {
+      const told = (window as unknown as { __reelshotPointer?: (x: number, y: number) => Promise<void> }).__reelshotPointer?.(x, y);
+      told?.catch(() => {});
+    } catch {}
+  };
   window.addEventListener("pointermove", (e) => {
-    if (e.isTrusted) api.move(e.clientX, e.clientY);
+    if (!e.isTrusted) return;
+    api.move(e.clientX, e.clientY);
+    report(e.clientX, e.clientY);
   }, { capture: true, passive: true });
   window.addEventListener("pointerdown", (e) => {
     if (!e.isTrusted) return;
+    report(e.clientX, e.clientY);
     const ring = el(ids.ring);
     if (!ring || ring.classList.contains("on")) return;
     api.move(e.clientX, e.clientY);

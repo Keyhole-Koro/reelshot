@@ -106,8 +106,10 @@ const report = await recordTake({
 // report.ok, report.files.video, report.chapters ([{ t, title, id }]), report.warnings
 ```
 
-Plain Playwright clicks (`locator.click()`) show in the video too: the pointer follows the real
-one, and a ring flashes where it presses. `r.click` glides there first, so it reads better.
+Plain Playwright clicks (`locator.click()`) on the page show in the video too: the pointer follows
+the real one, and a ring flashes where it presses. Inside a frame they show nothing; use
+`r.click(r.frame("#frame").locator(...))` there. `r.click` glides to its target first, so it reads
+better anyway.
 
 ## License
 

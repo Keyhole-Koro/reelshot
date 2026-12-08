@@ -73,6 +73,9 @@ export async function recordTake(options: TakeOptions): Promise<TakeReport> {
     await context.addInitScript(overlay, { touch: !!viewport.hasTouch });
     await options.prepareContext?.(context);
     page = await context.newPage();
+    // The overlay tells the recorder where plain Playwright clicks moved the pointer, so it does not
+    // jump back to an old place on the next page or at the next r.click.
+    await page.exposeBinding("__reelshotPointer", (_source, x: number, y: number) => recorder?.follow(x, y));
     const startedAt = Date.now();
     page.on("pageerror", (e) => pageErrors.push(`page error: ${e.message.split("\n")[0]}`));
     page.on("console", (m) => {
@@ -80,6 +83,9 @@ export async function recordTake(options: TakeOptions): Promise<TakeReport> {
     });
     const prepared = options.prepare ? await options.prepare(page) : undefined;
     recorder = new Recorder(page, viewport, prepared ?? options.state, readingSpeed, options.baseUrl, startedAt);
+    // `prepare` may already have opened the app (signed in through a form, say): the video starts
+    // with the script, and what `prepare` did is cut off.
+    if (page.url() !== "about:blank") recorder.firstShown = (Date.now() - startedAt) / 1000;
     await options.run(recorder);
     await page.waitForTimeout(500);
   } catch (e) {
@@ -107,6 +113,8 @@ export async function recordTake(options: TakeOptions): Promise<TakeReport> {
     warnings,
   };
   if (!raw) {
+    report.ok = false;
+    report.error ??= "No video was recorded.";
     warnings.push("No video was recorded.");
     if (error) warnings.unshift(`The take stopped: ${error}`);
     await writeFile(path.join(dir, "timeline.json"), JSON.stringify({ reel: id, viewport: viewport.name, events: timeline }, null, 2));
@@ -114,12 +122,17 @@ export async function recordTake(options: TakeOptions): Promise<TakeReport> {
     return report;
   }
 
+  let encodeError: string | undefined;
   try {
     await encode(raw, path.join(dir, "video.mp4"), { trim, bitrate: options.bitrate ?? defaultBitrate(viewport.width, viewport.height) });
     report.files.video = "video.mp4";
   } catch (e) {
-    warnings.push(e instanceof Error ? e.message : String(e));
+    encodeError = e instanceof Error ? e.message : String(e);
+    warnings.push(encodeError);
   }
+  // A take is ok when its script ran to the end and it has a video.
+  report.ok = !error && Boolean(report.files.video);
+  if (!error && !report.files.video) report.error = encodeError ?? "No video was made.";
 
   if (report.files.video) {
     const file = path.join(dir, "video.mp4");
@@ -177,7 +190,9 @@ export async function recordTake(options: TakeOptions): Promise<TakeReport> {
       await sheetPage.close();
     }
   }
-  if (!options.keepRaw) await rm(rawDir, { recursive: true, force: true });
+  // Without an MP4, the raw WebM is all there is: keep it.
+  if (options.keepRaw || !report.files.video) report.files.raw = path.relative(dir, raw).split(path.sep).join("/");
+  else await rm(rawDir, { recursive: true, force: true });
   await writeFile(path.join(dir, "report.json"), JSON.stringify(report, null, 2));
   return report;
 }

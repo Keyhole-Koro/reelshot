@@ -85,6 +85,11 @@ export class Recorder implements Reel {
     }
   }
 
+  /** Where the real pointer is now (the overlay reports plain Playwright clicks and moves). */
+  follow(x: number, y: number): void {
+    if (Number.isFinite(x) && Number.isFinite(y)) this.cursor = { x, y };
+  }
+
   frame(selector: string): FrameLocator {
     return this.page.frameLocator(selector);
   }

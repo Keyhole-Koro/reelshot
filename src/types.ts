@@ -198,11 +198,12 @@ export interface TakeReport {
   reel: string;
   title?: string;
   viewport: string;
+  /** The script ran to the end and the take has a video. */
   ok: boolean;
   error?: string;
   duration: number;
   size: { width: number; height: number };
-  files: { video?: string; poster?: string; captions?: string; chapters?: string; sheet?: string; timeline: string; stills: string[] };
+  files: { video?: string; poster?: string; captions?: string; chapters?: string; sheet?: string; timeline: string; stills: string[]; raw?: string };
   stills: Still[];
   /** Where each chapter starts, in seconds of the video. */
   chapters: { t: number; title: string; id?: string }[];

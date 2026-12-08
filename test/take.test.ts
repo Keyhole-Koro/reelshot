@@ -32,7 +32,7 @@ test("recordTake: a plain click flashes the ring once, chapters keep their ids, 
       } catch {}
       await new Promise((r) => setTimeout(r, 100));
     }
-    const seen: { state?: unknown; plain?: number; afterRecorder?: number; reading?: number[] } = {};
+    const seen: { state?: unknown; plain?: number; afterRecorder?: number; reading?: number[]; button?: { x: number; y: number }; cursor?: { x: number; y: number } | null } = {};
     const report = await recordTake({
       browser,
       viewport: { name: "pc", width: 960, height: 600 },
@@ -54,6 +54,15 @@ test("recordTake: a plain click flashes the ring once, chapters keep their ids, 
         await r.page.getByRole("button", { name: "Add" }).click();
         await r.page.waitForTimeout(500);
         seen.plain = await flashes(r.page);
+        // The pointer stays where the plain click left it, also on the next page.
+        const box = (await r.page.getByRole("button", { name: "Add" }).boundingBox())!;
+        seen.button = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        await r.page.reload({ waitUntil: "load" });
+        await r.page.waitForTimeout(300);
+        seen.cursor = await r.page.evaluate(() => {
+          const cursor = document.getElementById("reelshot-cursor");
+          return cursor ? { x: parseFloat(cursor.style.left), y: parseFloat(cursor.style.top) } : null;
+        });
         await r.chapter("The list", { id: "list" });
         await r.click("#list li:last-child");
         seen.afterRecorder = await flashes(r.page);
@@ -64,7 +73,9 @@ test("recordTake: a plain click flashes the ring once, chapters keep their ids, 
     assert.deepEqual(seen.state, { cookie: "tool" });
     assert.deepEqual(seen.reading, [1000, 4200]);
     assert.equal(seen.plain, 1, "the plain click flashed the ring");
-    assert.equal(seen.afterRecorder, 1, "the recorder's own click did not flash it again");
+    assert.ok(seen.cursor && Math.abs(seen.cursor.x - seen.button!.x) < 2 && Math.abs(seen.cursor.y - seen.button!.y) < 2, `pointer at ${JSON.stringify(seen.cursor)}, button at ${JSON.stringify(seen.button)}`);
+    // Counted on the reloaded page: the recorder's own click does not flash the ring.
+    assert.equal(seen.afterRecorder, 0, "the recorder's own click did not flash it");
     assert.deepEqual(report.chapters.map((c) => c.id), ["add", "list"]);
     assert.ok(report.chapters[0]!.t < 1.5, `first chapter at ${report.chapters[0]!.t}s`);
     for (const f of ["video.mp4", "poster.jpg", "timeline.json", "report.json", "sheet.png"]) await access(path.join(dir, f));
@@ -77,6 +88,72 @@ test("recordTake: a plain click flashes the ring once, chapters keep their ids, 
     await browser.close();
     server.kill();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("recordTake: when prepare opens the app, the video starts with the script", { skip, timeout: 120_000 }, async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "reelshot-take-"));
+  const browser = await chromium.launch();
+  try {
+    const report = await recordTake({
+      browser,
+      viewport: { name: "pc", width: 640, height: 400 },
+      dir,
+      id: "prepared",
+      // Signing in, say: not part of the video.
+      prepare: async (page) => {
+        await page.setContent("<h1>Sign in</h1>");
+        await page.waitForTimeout(1500);
+        await page.goto("data:text/html,<h1>The app</h1><a href='data:text/html,<h1>Two</h1>'>two</a>");
+      },
+      run: async (r) => {
+        await r.chapter("Start", { id: "start", card: false });
+        await r.say("The app, signed in", { wait: 1200 });
+        await r.page.getByRole("link", { name: "two" }).click();
+        await r.page.waitForLoadState("load");
+        await r.chapter("Two", { id: "two", card: false });
+        await r.say("Page two", { wait: 800 });
+      },
+    });
+    assert.ok(report.ok, report.error);
+    assert.deepEqual(report.chapters.map((c) => c.id), ["start", "two"]);
+    assert.ok(report.chapters[0]!.t < 0.5, `start at ${report.chapters[0]!.t}s`);
+    assert.ok(report.chapters[1]!.t > 1, `two at ${report.chapters[1]!.t}s`);
+  } finally {
+    await browser.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("recordTake: without ffmpeg the take is not ok, and the raw WebM is kept", { skip, timeout: 120_000 }, async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "reelshot-take-"));
+  const empty = await mkdtemp(path.join(os.tmpdir(), "reelshot-nopath-"));
+  const browser = await chromium.launch();
+  const PATH = process.env.PATH;
+  try {
+    const report = await recordTake({
+      browser,
+      viewport: { name: "pc", width: 640, height: 400 },
+      dir,
+      id: "noffmpeg",
+      run: async (r) => {
+        await r.page.setContent("<h1>Hello</h1>");
+        // ffmpeg is looked up when the take is encoded, after the script.
+        process.env.PATH = empty;
+        await r.say("Hello", { wait: 300 });
+      },
+    });
+    process.env.PATH = PATH;
+    assert.equal(report.ok, false);
+    assert.match(report.error ?? "", /ffmpeg/);
+    assert.equal(report.files.video, undefined);
+    assert.ok(report.files.raw?.startsWith("raw/"), report.files.raw);
+    await access(path.join(dir, report.files.raw!));
+  } finally {
+    process.env.PATH = PATH;
+    await browser.close();
+    await rm(dir, { recursive: true, force: true });
+    await rm(empty, { recursive: true, force: true });
   }
 });
 
