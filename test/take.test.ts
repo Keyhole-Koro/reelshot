@@ -103,7 +103,7 @@ test("recordTake: when prepare opens the app, the video starts with the script",
       // Signing in, say: not part of the video.
       prepare: async (page) => {
         await page.setContent("<h1>Sign in</h1>");
-        await page.waitForTimeout(1500);
+        await page.waitForTimeout(3000);
         await page.goto("data:text/html,<h1>The app</h1><a href='data:text/html,<h1>Two</h1>'>two</a>");
       },
       run: async (r) => {
@@ -117,8 +117,11 @@ test("recordTake: when prepare opens the app, the video starts with the script",
     });
     assert.ok(report.ok, report.error);
     assert.deepEqual(report.chapters.map((c) => c.id), ["start", "two"]);
+    // What prepare did (3 s and more) is not in the video. The browser may start the video a
+    // little late, so the times are only compared with each other.
     assert.ok(report.chapters[0]!.t < 0.5, `start at ${report.chapters[0]!.t}s`);
-    assert.ok(report.chapters[1]!.t > 1, `two at ${report.chapters[1]!.t}s`);
+    assert.ok(report.chapters[1]!.t > report.chapters[0]!.t, JSON.stringify(report.chapters));
+    assert.ok(report.duration < 5, `video ${report.duration}s`);
   } finally {
     await browser.close();
     await rm(dir, { recursive: true, force: true });

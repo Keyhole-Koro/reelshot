@@ -140,9 +140,11 @@ export async function recordTake(options: TakeOptions): Promise<TakeReport> {
     report.duration = Math.round(length * 100) / 100;
     const captions = captionSpans(timeline, length);
     const chapters = chapterSpans(timeline, length);
+    // Every chapter keeps a time: the browser may start the video a little late (more on a cold
+    // or slow machine), so the timeline can run past the end; such a chapter starts at the end.
     report.chapters = timeline
-      .filter((e) => e.type === "chapter" && e.text && e.t <= length)
-      .map((e) => ({ t: Math.round(e.t * 100) / 100, title: e.text!, ...(e.id ? { id: e.id } : {}) }));
+      .filter((e) => e.type === "chapter" && e.text)
+      .map((e) => ({ t: Math.round(Math.min(e.t, Math.max(0, length - 0.1)) * 100) / 100, title: e.text!, ...(e.id ? { id: e.id } : {}) }));
     if (captions.length) {
       await writeFile(path.join(dir, "captions.vtt"), toVtt(captions));
       report.files.captions = "captions.vtt";
