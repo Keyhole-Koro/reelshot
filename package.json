@@ -1,6 +1,6 @@
 {
   "name": "@keyhole-koro/reelshot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scripted demo videos of web apps, with a cursor, captions and chapters, and stills an LLM can check: flowshot's sibling for video.",
   "license": "MIT",
   "repository": {
