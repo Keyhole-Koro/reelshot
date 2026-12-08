@@ -46,7 +46,13 @@ export function overlay(options: OverlayOptions): void {
     return true;
   };
   const el = (id: string): HTMLElement | null => (make() ? document.getElementById(id) : null);
-  (window as unknown as { __reelshot: unknown }).__reelshot = {
+  let flashes = 0;
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  const api = {
+    /** Presses the overlay showed on its own (for tests). */
+    get flashes() {
+      return flashes;
+    },
     move(x: number, y: number) {
       for (const id of [ids.cursor, ids.ring]) {
         const e = el(id);
@@ -57,6 +63,7 @@ export function overlay(options: OverlayOptions): void {
       }
     },
     press(on: boolean) {
+      clearTimeout(flashTimer);
       el(ids.ring)?.classList.toggle("on", on);
     },
     say(text: string) {
@@ -80,6 +87,23 @@ export function overlay(options: OverlayOptions): void {
       e.classList.add("on");
     },
   };
+  (window as unknown as { __reelshot: unknown }).__reelshot = api;
+  // A script may click without the recorder (a plain Playwright click): the pointer follows the real
+  // one, and a press it did not draw flashes the ring. The recorder turns the ring on before its own
+  // presses, so those are not drawn twice.
+  window.addEventListener("pointermove", (e) => {
+    if (e.isTrusted) api.move(e.clientX, e.clientY);
+  }, { capture: true, passive: true });
+  window.addEventListener("pointerdown", (e) => {
+    if (!e.isTrusted) return;
+    const ring = el(ids.ring);
+    if (!ring || ring.classList.contains("on")) return;
+    api.move(e.clientX, e.clientY);
+    ring.classList.add("on");
+    flashes++;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => ring.classList.remove("on"), 400);
+  }, { capture: true, passive: true });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => make());
   else make();
 }

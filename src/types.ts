@@ -55,7 +55,7 @@ export interface UserConfig {
   /** Video bitrate per viewport name, e.g. { pc: "1600k" }; otherwise from the size. */
   bitrate?: Record<string, string>;
   /** Default milliseconds a caption stays before the next step (per character, then clamped). */
-  readingSpeed?: { perChar: number; min: number; max: number };
+  readingSpeed?: ReadingSpeed;
   /** Warn when nothing on screen changes for this many seconds. Default 6. */
   stillWarning?: number;
 }
@@ -67,6 +67,13 @@ export interface Config extends Required<Omit<UserConfig, "baseUrl" | "start" | 
   /** Directory of the config file: relative paths resolve from here. */
   root: string;
   configFile: string | undefined;
+}
+
+/** How long a caption stays: `perChar` milliseconds a character, at least `min`, at most `max`. */
+export interface ReadingSpeed {
+  perChar: number;
+  min: number;
+  max: number;
 }
 
 /** Something to point at: a locator (also inside frames), a CSS selector on the page, or a point. */
@@ -97,6 +104,19 @@ export interface DragOptions extends MoveOptions {
   label?: string;
 }
 
+export interface GotoOptions {
+  /** When the page counts as open. Default "load". */
+  waitUntil?: "load" | "domcontentloaded" | "networkidle" | "commit";
+  timeout?: number;
+}
+
+export interface ChapterOptions {
+  /** A stable name for the chapter (timeline.json and report.json), e.g. the id of a screen. */
+  id?: string;
+  /** Show the title on a card over the page for a moment. Default true. */
+  card?: boolean;
+}
+
 export interface SayOptions {
   /** Milliseconds to wait after showing it; default from its length (config.readingSpeed). 0: go on at once. */
   wait?: number;
@@ -114,13 +134,15 @@ export interface Reel {
   frame(selector: string): FrameLocator;
   /** A point in a target's box, e.g. the right edge of an area: `r.point(area, { x: 1, dx: -12 })`. */
   point(target: Target, options?: PointOptions): Promise<{ x: number; y: number }>;
-  goto(path: string): Promise<void>;
+  goto(path: string, options?: GotoOptions): Promise<void>;
   /** Shows a caption at the bottom (replacing the last) and waits while it is read. */
   say(text: string, options?: SayOptions): Promise<void>;
+  /** Milliseconds `say` waits for this text (from the reading speed). */
+  readingTime(text: string): number;
   /** Removes the caption. */
   clear(): Promise<void>;
-  /** Starts a chapter: in the chapters file, the timeline and the stills. */
-  chapter(title: string): Promise<void>;
+  /** Starts a chapter: in the chapters file, the timeline and the stills. Shows its title on a card unless `card: false`. */
+  chapter(title: string, options?: ChapterOptions): Promise<void>;
   /** Moves the pointer there (drawn), without clicking. */
   move(target: Target, options?: ClickOptions): Promise<void>;
   click(target: Target, options?: ClickOptions): Promise<void>;
@@ -160,6 +182,8 @@ export interface TimelineEvent {
   x?: number;
   y?: number;
   to?: { x: number; y: number };
+  /** A chapter's id, when it was given one. */
+  id?: string;
 }
 
 export interface Still {
@@ -180,5 +204,7 @@ export interface TakeReport {
   size: { width: number; height: number };
   files: { video?: string; poster?: string; captions?: string; chapters?: string; sheet?: string; timeline: string; stills: string[] };
   stills: Still[];
+  /** Where each chapter starts, in seconds of the video. */
+  chapters: { t: number; title: string; id?: string }[];
   warnings: string[];
 }
